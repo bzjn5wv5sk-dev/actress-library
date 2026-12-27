@@ -10,142 +10,299 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#101116;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
-header{padding:25px 20px 18px;border-bottom:1px solid #292a32}
+header{padding:22px 20px;border-bottom:1px solid #30313b}
 h1{font-size:25px;margin:0 0 6px}
 .sub{color:#999;font-size:13px}
 main{padding:20px;max-width:760px;margin:auto}
-.panel{background:#1b1c24;border:1px solid #30313b;border-radius:16px;padding:18px;margin-bottom:18px}
+.panel{background:#1b1c24;border:1px solid #30313b;border-radius:14px;padding:18px;margin-bottom:18px}
 h2{font-size:17px;margin:0 0 15px}
-input,button{font:inherit;border-radius:10px;padding:13px;width:100%;margin:6px 0}
-input{background:#101116;color:white;border:1px solid #41424c}
-button{background:#a78bfa;color:#171321;border:0;font-weight:700}
+input,textarea,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #41434f;background:#101116;color:#f4f4f5;width:100%;margin:5px 0}
+button{background:#a78bfa;color:#171321;border:0;font-weight:700;cursor:pointer}
 button.secondary{background:#30313b;color:white}
-button.danger{background:#542c35;color:#ffd9df}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.person{background:#1b1c24;border:1px solid #30313b;border-radius:14px;overflow:hidden}
-.person img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#292a32}
-.person .info{padding:12px}
-.person strong{display:block;overflow-wrap:anywhere}
-.person button{font-size:13px;padding:9px}
+button.danger{background:#542c35;color:#ffdfe4}
+button.small{width:auto;padding:7px 11px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.tabs{display:flex;gap:8px;margin:15px 0}
+.tabs button{background:#30313b;color:white}
+.tabs button.active{background:#a78bfa;color:#171321}
+.item{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid #30313b;align-items:center}
+.item img{width:76px;height:96px;object-fit:cover;border-radius:9px;background:#30313b}
+.item .info{flex:1;min-width:0}
+.item h3{margin:0 0 6px;font-size:16px}
 .muted{color:#999;font-size:13px}
+.stars{color:#f5c76b}
 .hidden{display:none!important}
-#message{color:#c4b5fd;margin:10px 0}
-@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#message{color:#f5c76b;font-size:13px;margin-top:8px;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <header>
 <h1>Actress Library</h1>
-<div class="sub">MY PRIVATE COLLECTION</div>
+<div class="sub">あなた専用の女優図鑑</div>
 </header>
 <main>
-<section id="auth" class="panel">
+<section id="login" class="panel">
 <h2>ログイン / 新規登録</h2>
 <input id="email" type="email" placeholder="メールアドレス">
-<input id="password" type="password" placeholder="パスワード（6文字以上）">
-<button id="login">ログイン</button>
-<button id="signup" class="secondary">新規アカウント登録</button>
-<div id="authMessage" class="muted"></div>
+<input id="password" type="password" placeholder="パスワード">
+<div class="row">
+<button onclick="signIn()">ログイン</button>
+<button class="secondary" onclick="signUp()">新規登録</button>
+</div>
+<div id="loginMessage" class="muted"></div>
 </section>
 
 <section id="app" class="hidden">
+<div class="row" style="margin-bottom:15px">
+<div class="muted" id="userLabel"></div>
+<button class="secondary small" onclick="signOut()">ログアウト</button>
+</div>
+
+<div class="tabs">
+<button id="tabActresses" class="active" onclick="showTab('actresses')">女優図鑑</button>
+<button id="tabHistory" onclick="showTab('history')">視聴履歴</button>
+</div>
+
+<section id="actresses">
 <div class="panel">
-<div style="display:flex;justify-content:space-between;align-items:center">
 <h2>女優を登録</h2>
-<button id="logout" class="secondary" style="width:auto;margin:0">ログアウト</button>
+<input id="actressName" placeholder="女優名">
+<input id="actressImage" placeholder="画像URL（任意）">
+<textarea id="actressProfile" placeholder="プロフィール・メモ（任意）" rows="2"></textarea>
+<div class="row">
+<label class="muted">お気に入り度
+<select id="actressRating">
+<option value="5">★★★★★</option>
+<option value="4">★★★★☆</option>
+<option value="3">★★★☆☆</option>
+<option value="2">★★☆☆☆</option>
+<option value="1">★☆☆☆☆</option>
+</select></label>
+<label class="muted">お気に入り
+<select id="actressFavorite">
+<option value="true">お気に入り</option>
+<option value="false">通常</option>
+</select></label>
 </div>
-<input id="name" placeholder="女優名">
-<input id="image" type="url" placeholder="画像URL（任意）">
-<button id="add">登録する</button>
-<div id="message"></div>
+<button onclick="addActress()">女優を登録する</button>
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin:24px 0 14px">
-<h2 style="margin:0">女優一覧</h2>
-<span id="count" class="muted"></span>
+<div class="panel">
+<h2>登録した女優</h2>
+<div id="actressList"></div>
 </div>
-<div id="list" class="grid"></div>
 </section>
+
+<section id="history" class="hidden">
+<div class="panel">
+<h2>視聴作品を記録</h2>
+<input id="workTitle" placeholder="作品タイトル">
+<select id="workActress"></select>
+<label class="muted">視聴日<input id="watchedOn" type="date"></label>
+<label class="muted">作品評価
+<select id="workRating">
+<option value="5">★★★★★</option>
+<option value="4">★★★★☆</option>
+<option value="3">★★★☆☆</option>
+<option value="2">★★☆☆☆</option>
+<option value="1">★☆☆☆☆</option>
+</select></label>
+<textarea id="workNotes" placeholder="感想・メモ（任意）" rows="3"></textarea>
+<button onclick="addHistory()">視聴履歴を登録する</button>
+</div>
+<div class="panel">
+<h2>視聴履歴</h2>
+<div id="historyList"></div>
+</div>
+</section>
+</section>
+<div id="message"></div>
 </main>
+
 <script>
 const SUPABASE_URL = "https://djbluxopnmxveutshvnu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_zr8FxjkCjzxuOe2WM5JV8A_pjwuhQiW";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let actresses = [];
 
-const $ = id => document.getElementById(id);
-function say(id,text){$(id).textContent=text}
+function msg(text){document.getElementById("message").textContent=text}
+function loginMsg(text){document.getElementById("loginMessage").textContent=text}
 
-async function refresh(){
- const {data:{session}}=await db.auth.getSession();
- $("auth").classList.toggle("hidden",!!session);
- $("app").classList.toggle("hidden",!session);
- if(session) await loadActresses();
+async function signUp(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signUp({email,password});
+ loginMsg(error?error.message:"確認メールを確認してください。");
+}
+async function signIn(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){loginMsg(error.message);return}
+ await checkUser();
+}
+async function signOut(){await db.auth.signOut();location.reload()}
+
+async function checkUser(){
+ const {data}=await db.auth.getUser();
+ currentUser=data.user;
+ document.getElementById("login").classList.toggle("hidden",!!currentUser);
+ document.getElementById("app").classList.toggle("hidden",!currentUser);
+ if(currentUser){
+  document.getElementById("userLabel").textContent=currentUser.email;
+  await loadActresses();
+  await loadHistory();
+ }
+}
+function showTab(tab){
+ document.getElementById("actresses").classList.toggle("hidden",tab!=="actresses");
+ document.getElementById("history").classList.toggle("hidden",tab!=="history");
+ document.getElementById("tabActresses").classList.toggle("active",tab==="actresses");
+ document.getElementById("tabHistory").classList.toggle("active",tab==="history");
 }
 
 async function loadActresses(){
- say("message","読み込み中...");
- const {data,error}=await db.from("actresses")
-   .select("id,name,image_url").order("name");
- if(error){say("message","読み込みエラー: "+error.message);return;}
- $("count").textContent=(data?.length||0)+"人";
- $("list").innerHTML="";
- (data||[]).forEach(person=>{
-   const card=document.createElement("article");
-   card.className="person";
-   const img=document.createElement("img");
-   img.alt=person.name;
-   img.src=person.image_url||"";
-   img.onerror=()=>{img.style.display="none"};
-   const info=document.createElement("div");
-   info.className="info";
-   const name=document.createElement("strong");
-   name.textContent=person.name;
-   const del=document.createElement("button");
-   del.className="danger";
-   del.textContent="削除";
-   del.onclick=()=>deleteActress(person.id);
-   info.append(name,del);
-   card.append(img,info);
-   $("list").append(card);
+ const {data,error}=await db.from("actresses").select("*").order("rating",{ascending:false});
+ if(error){msg(error.message);return}
+ actresses=data||[];
+ const list=document.getElementById("actressList");
+ const select=document.getElementById("workActress");
+ list.innerHTML="";
+ select.innerHTML="";
+ actresses.forEach(a=>{
+  const option=document.createElement("option");
+  option.value=a.id;option.textContent=a.name;
+  select.appendChild(option);
+  const item=document.createElement("div");
+  item.className="item";
+  const img=document.createElement("img");
+  img.src=a.image_url||"";
+  img.alt="";
+  img.onerror=()=>{img.style.visibility="hidden"};
+  const info=document.createElement("div");
+  info.className="info";
+  const name=document.createElement("h3");
+  name.textContent=a.name;
+  const rating=document.createElement("div");
+  rating.className="stars";
+  rating.textContent="★".repeat(a.rating||0)+"☆".repeat(5-(a.rating||0));
+  const profile=document.createElement("div");
+  profile.className="muted";
+  profile.textContent=a.profile||"";
+  const fav=document.createElement("div");
+  fav.className="muted";
+  fav.textContent=a.favorite?"♥ お気に入り":"";
+  info.append(name,rating,fav,profile);
+  const actions=document.createElement("div");
+  actions.style.width="76px";
+  const edit=document.createElement("button");
+  edit.className="small secondary";
+  edit.textContent="評価変更";
+  edit.onclick=()=>changeRating(a.id,a.rating||3);
+  const del=document.createElement("button");
+  del.className="small danger";
+  del.textContent="削除";
+  del.onclick=()=>deleteActress(a.id,a.name);
+  actions.append(edit,del);
+  item.append(img,info,actions);
+  list.appendChild(item);
  });
- say("message","");
+ if(!actresses.length)list.textContent="まだ女優が登録されていません。";
+ if(!actresses.length)select.innerHTML='<option value="">先に女優を登録してください</option>';
 }
 
 async function addActress(){
- const name=$("name").value.trim();
- const image_url=$("image").value.trim()||null;
- if(!name){say("message","女優名を入力してください");return;}
- const {error}=await db.from("actresses").insert({name,image_url});
- if(error){say("message","登録エラー: "+error.message);return;}
- $("name").value="";
- $("image").value="";
+ const name=document.getElementById("actressName").value.trim();
+ if(!name){msg("女優名を入力してください");return}
+ const {error}=await db.from("actresses").insert({
+  user_id:currentUser.id,
+  name,
+  image_url:document.getElementById("actressImage").value.trim()||null,
+  profile:document.getElementById("actressProfile").value.trim()||null,
+  rating:Number(document.getElementById("actressRating").value),
+  favorite:document.getElementById("actressFavorite").value==="true"
+ });
+ if(error){msg(error.message);return}
+ ["actressName","actressImage","actressProfile"].forEach(id=>document.getElementById(id).value="");
+ msg("女優を登録しました");
  await loadActresses();
 }
-
-async function deleteActress(id){
- if(!confirm("この女優を削除しますか？"))return;
+async function changeRating(id,old){
+ const value=prompt("新しい評価を1〜5で入力してください",old);
+ if(value===null)return;
+ const rating=Number(value);
+ if(!Number.isInteger(rating)||rating<1||rating>5){msg("1〜5の数字を入力してください");return}
+ const {error}=await db.from("actresses").update({rating}).eq("id",id);
+ msg(error?error.message:"評価を更新しました");
+ await loadActresses();
+}
+async function deleteActress(id,name){
+ if(!confirm(name+" を削除しますか？"))return;
  const {error}=await db.from("actresses").delete().eq("id",id);
- if(error){say("message","削除エラー: "+error.message);return;}
+ msg(error?error.message:"削除しました");
  await loadActresses();
 }
 
-$("login").onclick=async()=>{
- const {error}=await db.auth.signInWithPassword({
-  email:$("email").value.trim(),password:$("password").value
+async function addHistory(){
+ const title=document.getElementById("workTitle").value.trim();
+ const actressId=document.getElementById("workActress").value;
+ if(!title||!actressId){msg("作品タイトルと女優を選択してください");return}
+ const {data:work,error:e1}=await db.from("works").insert({
+  user_id:currentUser.id,title
+ }).select().single();
+ if(e1){msg(e1.message);return}
+ const {error:e2}=await db.from("work_actresses").insert({
+  user_id:currentUser.id,work_id:work.id,actress_id:actressId
  });
- say("authMessage",error?error.message:"ログインしました");
- if(!error)await refresh();
-};
-$("signup").onclick=async()=>{
- const {error}=await db.auth.signUp({
-  email:$("email").value.trim(),password:$("password").value
+ if(e2){msg(e2.message);return}
+ const {error:e3}=await db.from("watch_history").insert({
+  user_id:currentUser.id,
+  work_id:work.id,
+  watched_on:document.getElementById("watchedOn").value||new Date().toISOString().slice(0,10),
+  rating:Number(document.getElementById("workRating").value),
+  notes:document.getElementById("workNotes").value.trim()||null
  });
- say("authMessage",error?error.message:"登録しました。確認メールが届いた場合は認証してください。");
- if(!error)await refresh();
-};
-$("logout").onclick=async()=>{await db.auth.signOut();await refresh()};
-$("add").onclick=addActress;
-db.auth.onAuthStateChange(()=>refresh());
-refresh();
+ if(e3){msg(e3.message);return}
+ document.getElementById("workTitle").value="";
+ document.getElementById("workNotes").value="";
+ msg("視聴履歴を登録しました");
+ await loadHistory();
+}
+
+async function loadHistory(){
+ const {data:logs,error}=await db.from("watch_history").select("*").order("watched_on",{ascending:false});
+ if(error){msg(error.message);return}
+ const list=document.getElementById("historyList");
+ list.innerHTML="";
+ for(const log of (logs||[])){
+  const {data:work}=await db.from("works").select("title").eq("id",log.work_id).maybeSingle();
+  const {data:links}=await db.from("work_actresses").select("actress_id").eq("work_id",log.work_id);
+  const names=(links||[]).map(x=>actresses.find(a=>a.id===x.actress_id)?.name).filter(Boolean).join("、");
+  const item=document.createElement("div");
+  item.className="item";
+  const info=document.createElement("div");
+  info.className="info";
+  const title=document.createElement("h3");
+  title.textContent=work?.title||"作品";
+  const detail=document.createElement("div");
+  detail.className="muted";
+  detail.textContent=(log.watched_on||"")+(names?" / "+names:"");
+  const rating=document.createElement("div");
+  rating.className="stars";
+  rating.textContent="★".repeat(log.rating||0)+"☆".repeat(5-(log.rating||0));
+  const notes=document.createElement("div");
+  notes.className="muted";
+  notes.textContent=log.notes||"";
+  info.append(title,detail,rating,notes);
+  item.append(info);
+  list.appendChild(item);
+ }
+ if(!logs?.length)list.textContent="視聴履歴はまだありません。";
+}
+
+db.auth.onAuthStateChange(()=>{checkUser()});
+checkUser();
 </script>
 </body>
 </html>
