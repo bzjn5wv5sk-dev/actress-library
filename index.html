@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actress Library</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+header{padding:25px 20px 18px;border-bottom:1px solid #292a32}
+h1{font-size:25px;margin:0 0 6px}
+.sub{color:#999;font-size:13px}
+main{padding:20px;max-width:760px;margin:auto}
+.panel{background:#1b1c24;border:1px solid #30313b;border-radius:16px;padding:18px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 15px}
+input,button{font:inherit;border-radius:10px;padding:13px;width:100%;margin:6px 0}
+input{background:#101116;color:white;border:1px solid #41424c}
+button{background:#a78bfa;color:#171321;border:0;font-weight:700}
+button.secondary{background:#30313b;color:white}
+button.danger{background:#542c35;color:#ffd9df}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.person{background:#1b1c24;border:1px solid #30313b;border-radius:14px;overflow:hidden}
+.person img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#292a32}
+.person .info{padding:12px}
+.person strong{display:block;overflow-wrap:anywhere}
+.person button{font-size:13px;padding:9px}
+.muted{color:#999;font-size:13px}
+.hidden{display:none!important}
+#message{color:#c4b5fd;margin:10px 0}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<h1>Actress Library</h1>
+<div class="sub">MY PRIVATE COLLECTION</div>
+</header>
+<main>
+<section id="auth" class="panel">
+<h2>ログイン / 新規登録</h2>
+<input id="email" type="email" placeholder="メールアドレス">
+<input id="password" type="password" placeholder="パスワード（6文字以上）">
+<button id="login">ログイン</button>
+<button id="signup" class="secondary">新規アカウント登録</button>
+<div id="authMessage" class="muted"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2>女優を登録</h2>
+<button id="logout" class="secondary" style="width:auto;margin:0">ログアウト</button>
+</div>
+<input id="name" placeholder="女優名">
+<input id="image" type="url" placeholder="画像URL（任意）">
+<button id="add">登録する</button>
+<div id="message"></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:24px 0 14px">
+<h2 style="margin:0">女優一覧</h2>
+<span id="count" class="muted"></span>
+</div>
+<div id="list" class="grid"></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL = "https://djbluxopnmxveutshvnu.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zr8FxjkCjzxuOe2WM5JV8A_pjwuhQiW";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+function say(id,text){$(id).textContent=text}
+
+async function refresh(){
+ const {data:{session}}=await db.auth.getSession();
+ $("auth").classList.toggle("hidden",!!session);
+ $("app").classList.toggle("hidden",!session);
+ if(session) await loadActresses();
+}
+
+async function loadActresses(){
+ say("message","読み込み中...");
+ const {data,error}=await db.from("actresses")
+   .select("id,name,image_url").order("name");
+ if(error){say("message","読み込みエラー: "+error.message);return;}
+ $("count").textContent=(data?.length||0)+"人";
+ $("list").innerHTML="";
+ (data||[]).forEach(person=>{
+   const card=document.createElement("article");
+   card.className="person";
+   const img=document.createElement("img");
+   img.alt=person.name;
+   img.src=person.image_url||"";
+   img.onerror=()=>{img.style.display="none"};
+   const info=document.createElement("div");
+   info.className="info";
+   const name=document.createElement("strong");
+   name.textContent=person.name;
+   const del=document.createElement("button");
+   del.className="danger";
+   del.textContent="削除";
+   del.onclick=()=>deleteActress(person.id);
+   info.append(name,del);
+   card.append(img,info);
+   $("list").append(card);
+ });
+ say("message","");
+}
+
+async function addActress(){
+ const name=$("name").value.trim();
+ const image_url=$("image").value.trim()||null;
+ if(!name){say("message","女優名を入力してください");return;}
+ const {error}=await db.from("actresses").insert({name,image_url});
+ if(error){say("message","登録エラー: "+error.message);return;}
+ $("name").value="";
+ $("image").value="";
+ await loadActresses();
+}
+
+async function deleteActress(id){
+ if(!confirm("この女優を削除しますか？"))return;
+ const {error}=await db.from("actresses").delete().eq("id",id);
+ if(error){say("message","削除エラー: "+error.message);return;}
+ await loadActresses();
+}
+
+$("login").onclick=async()=>{
+ const {error}=await db.auth.signInWithPassword({
+  email:$("email").value.trim(),password:$("password").value
+ });
+ say("authMessage",error?error.message:"ログインしました");
+ if(!error)await refresh();
+};
+$("signup").onclick=async()=>{
+ const {error}=await db.auth.signUp({
+  email:$("email").value.trim(),password:$("password").value
+ });
+ say("authMessage",error?error.message:"登録しました。確認メールが届いた場合は認証してください。");
+ if(!error)await refresh();
+};
+$("logout").onclick=async()=>{await db.auth.signOut();await refresh()};
+$("add").onclick=addActress;
+db.auth.onAuthStateChange(()=>refresh());
+refresh();
+</script>
+</body>
+</html>
