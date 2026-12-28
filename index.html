@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101116"><title>Actress Library</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#101116;--panel:#1b1c24;--line:#30313b;--txt:#f4f4f5;--muted:#999;--accent:#a78bfa;--gold:#f5c76b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
@@ -20,6 +20,13 @@ button{background:var(--accent);color:#171321;border:0;font-weight:700}button.se
 <div class="panel"><div class="headrow"><h2>登録した女優</h2><span id="aCount" class="muted"></span></div><input id="searchA" placeholder="女優名で検索"><div id="aList"></div></div></section>
 <section id="history" class="hidden"><div class="panel"><h2>視聴作品を記録</h2><input id="wTitle" placeholder="作品タイトル"><select id="wActress"></select><label class="muted">視聴日<input id="wDate" type="date"></label><label class="muted">作品評価<select id="wRating"><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label><textarea id="wNotes" rows="3" placeholder="感想・メモ（任意）"></textarea><button id="saveH">視聴履歴を登録する</button></div><div class="panel"><div class="headrow"><h2>視聴履歴</h2><span id="hCount" class="muted"></span></div><div id="hList"></div></div></section></section><div id="message" role="status" aria-live="polite"></div></main>
 <script>
+(async function(){
+  const loginMessage = document.getElementById("loginMessage");
+  function loadSupabase(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=()=>window.supabase?resolve():reject(new Error("Supabaseライブラリを確認できません"));s.onerror=()=>reject(new Error("読み込み失敗: "+src));document.head.appendChild(s);});}
+  try {
+    try { await loadSupabase("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"); }
+    catch(firstError) { await loadSupabase("https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"); }
+
 const URL="https://djbluxopnmxveutshvnu.supabase.co",KEY="sb_publishable_zr8FxjkCjzxuOe2WM5JV8A_pjwuhQiW";
 const db=window.supabase.createClient(URL,KEY);let user=null,actresses=[],editing=null;
 const $=id=>document.getElementById(id),say=t=>$("message").textContent=t,stars=n=>"★".repeat(Math.max(0,Math.min(5,+n||0)))+"☆".repeat(5-Math.max(0,Math.min(5,+n||0)));
@@ -41,4 +48,10 @@ async function saveH(){let title=$("wTitle").value.trim(),actressId=$("wActress"
 async function loadH(){let {data:logs,error}=await db.from("watch_history").select("*").order("watched_on",{ascending:false});if(error){say("視聴履歴: "+error.message);return}let list=$("hList");list.replaceChildren();$("hCount").textContent=(logs||[]).length+"件";for(let log of logs||[]){let {data:work}=await db.from("works").select("title").eq("id",log.work_id).maybeSingle();let {data:links}=await db.from("work_actresses").select("actress_id").eq("work_id",log.work_id);let names=(links||[]).map(x=>actresses.find(a=>a.id===x.actress_id)?.name).filter(Boolean).join("、");let item=document.createElement("div");item.className="item";let info=document.createElement("div");info.className="info";let title=document.createElement("h3");title.textContent=work?.title||"作品";let detail=document.createElement("div");detail.className="muted";detail.textContent=(log.watched_on||"")+(names?" / "+names:"");let rating=document.createElement("div");rating.className="stars";rating.textContent=stars(log.rating);let notes=document.createElement("div");notes.className="muted";notes.textContent=log.notes||"";info.append(title,detail,rating,notes);let actions=document.createElement("div");actions.className="actions";actions.append(btn("削除","danger",()=>deleteH(log.id,work?.title||"履歴")));item.append(info,actions);list.append(item)}if(!logs?.length){let e=document.createElement("div");e.className="empty";e.textContent="視聴履歴はまだありません。";list.append(e)}}
 async function deleteH(id,title){if(!confirm(title+" の視聴履歴を削除しますか？"))return;let {error}=await db.from("watch_history").delete().eq("id",id).eq("user_id",user.id);if(error){say(error.message);return}say("視聴履歴を削除しました。");await loadH()}
 $("loginBtn").onclick=signin;$("signupBtn").onclick=signup;$("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};$("tabA").onclick=()=>tab("a");$("tabH").onclick=()=>tab("h");$("saveA").onclick=saveA;$("cancelEdit").onclick=resetForm;$("searchA").oninput=renderA;$("saveH").onclick=saveH;db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){user=null;$("login").classList.remove("hidden");$("app").classList.add("hidden")}});auth();
+
+  } catch(e) {
+    if(loginMessage) loginMessage.textContent = "接続用プログラムを読み込めませんでした。通信状態を確認してページを再読み込みしてください。\n詳細: " + (e && e.message ? e.message : e);
+    console.error("Actress Library startup error:", e);
+  }
+})();
 </script></body></html>
