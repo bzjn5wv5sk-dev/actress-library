@@ -12,8 +12,8 @@ button{background:var(--accent);color:#171321;border:0;font-weight:700}button.se
 .item{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.item:last-child{border:0}.item img{width:64px;height:86px;object-fit:cover;border-radius:8px;background:#30313b;flex-shrink:0}.info{flex:1;min-width:0}.item h3{font-size:15px;margin:0 0 5px;overflow-wrap:anywhere}.stars{color:var(--gold);margin:3px 0}.actions{display:flex;flex-direction:column;flex-shrink:0}.hidden{display:none!important}.empty{color:var(--muted);font-size:13px;padding:12px 0}#message{color:var(--gold);font-size:13px;white-space:pre-wrap;margin:8px 2px}#loginMessage{color:var(--muted);font-size:13px;white-space:pre-wrap}.headrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.headrow h2{margin:0}
 @media(max-width:390px){main{padding:12px 10px}.panel{padding:12px}.item img{width:56px;height:76px}.actions .small{padding:6px 7px}}
 </style></head><body>
-<header><h1>Actress Library</h1><div class="sub">あなた専用の女優図鑑</div></header><main>
-<section id="login" class="panel"><h2>ログイン / 新規登録</h2><input id="email" type="email" autocomplete="email" placeholder="メールアドレス"><input id="password" type="password" autocomplete="current-password" placeholder="パスワード"><div class="row"><button id="loginBtn">ログイン</button><button id="signupBtn" class="secondary">新規登録</button></div><div id="loginMessage"></div></section>
+<header><h1>Actress Library</h1></header><main>
+<section id="login" class="panel"><h2>ログイン / 新規登録</h2><input id="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="メールアドレス"><input id="password" type="password" autocomplete="current-password" placeholder="パスワード"><div class="row"><button id="loginBtn">ログイン</button><button id="signupBtn" class="secondary">新規登録</button></div><div id="loginMessage"></div></section>
 <section id="app" class="hidden"><div class="row"><div id="userLabel" class="muted"></div><button id="logoutBtn" class="secondary small">ログアウト</button></div>
 <div class="tabs"><button id="tabA" class="active">女優図鑑</button><button id="tabH">視聴履歴</button></div>
 <section id="actresses"><div class="panel"><h2 id="formTitle">女優を登録</h2><input id="aName" placeholder="女優名"><input id="aImage" type="url" placeholder="画像URL（任意）"><textarea id="aProfile" rows="2" placeholder="プロフィール・メモ（任意）"></textarea><div class="row"><label class="muted">お気に入り度<select id="aRating"><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label><label class="muted">お気に入り<select id="aFavorite"><option value="true">お気に入り</option><option value="false">通常</option></select></label></div><div class="row"><button id="saveA">女優を登録する</button><button id="cancelEdit" class="secondary hidden">キャンセル</button></div></div>
@@ -32,13 +32,14 @@ const db=window.supabase.createClient(URL,KEY);let user=null,actresses=[],editin
 const $=id=>document.getElementById(id),say=t=>$("message").textContent=t,stars=n=>"★".repeat(Math.max(0,Math.min(5,+n||0)))+"☆".repeat(5-Math.max(0,Math.min(5,+n||0)));
 function tab(which){$("actresses").classList.toggle("hidden",which!=="a");$("history").classList.toggle("hidden",which!=="h");$("tabA").classList.toggle("active",which==="a");$("tabH").classList.toggle("active",which==="h")}
 function resetForm(){editing=null;["aName","aImage","aProfile"].forEach(x=>$(x).value="");$("aRating").value="5";$("aFavorite").value="true";$("formTitle").textContent="女優を登録";$("saveA").textContent="女優を登録する";$("cancelEdit").classList.add("hidden")}
-async function auth(){let {data,error}=await db.auth.getUser();if(error){$("loginMessage").textContent=error.message;return}user=data.user;$("login").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);if(user){$("userLabel").textContent=user.email||"ログイン中";await loadA();await loadH()}}
+async function auth(){let {data,error}=await db.auth.getUser();if(error){$("loginMessage").textContent=error.message;return}user=data.user;$("login").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);if(user){$("userLabel").textContent="ログイン中";await loadA();await loadH()}}
 function authMessage(error){
   const raw = String(error?.message || error || "");
   const msg = raw.toLowerCase();
   if(msg.includes("email not confirmed")) return "メールアドレスの確認がまだ完了していません。登録時に届いた確認メールを開き、本文の確認リンクを押してください。その後、もう一度ログインしてください。";
   if(msg.includes("security purposes") || msg.includes("after") && msg.includes("seconds")) return "安全のため、操作が一時的に制限されています。表示された秒数だけ待ってから、もう一度お試しください。";
   if(msg.includes("invalid login credentials")) return "メールアドレスまたはパスワードが正しくありません。入力内容をご確認ください。";
+  if(msg.includes("email_address_invalid") || msg.includes("invalid email")) return "メールアドレスを確認してください。入力ミスや不要な空白がないかご確認ください。";
   if(msg.includes("user already registered")) return "このメールアドレスはすでに登録されています。新規登録ではなく、ログインをお試しください。";
   if(msg.includes("password") && (msg.includes("weak") || msg.includes("least"))) return "パスワードの条件を満たしていません。6文字以上で入力してください。";
   if(msg.includes("rate limit") || msg.includes("too many requests")) return "操作が短時間に集中しています。少し時間をおいてから、もう一度お試しください。";
@@ -49,7 +50,7 @@ function authMessage(error){
 async function signup(){
   const email=$("email").value.trim(),password=$("password").value;
   if(!email){$("loginMessage").textContent="メールアドレスを入力してください。";return}
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("loginMessage").textContent="メールアドレスの形式をご確認ください。";return}
+  
   if(password.length<6){$("loginMessage").textContent="パスワードは6文字以上で入力してください。";return}
   $("signupBtn").disabled=true;
   try{
